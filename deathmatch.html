@@ -651,11 +651,32 @@ function setNetStatus(text, cls = '') {
   net.status = text; net.cls = cls;
   if (overlayKind === 'menu' || overlayKind === 'pause') showOverlay(overlayKind);
 }
-function startNet() {
+/* ---------------------------------------------------------
+   RELAY (TURN) — for networks that block direct connections, like
+   college Wi-Fi. Browsers still connect directly when they can and
+   only route through Metered's relay when they have to.
+   Fill these in from your metered.ca dashboard:
+   --------------------------------------------------------- */
+const METERED_APP = 'deathmatch';        // the part before .metered.live, e.g. 'deadstock' for deadstock.metered.live
+const METERED_API_KEY = 'b664f0d8605c0f07248a227276356ff1b9af';    // your TURN credential API key
+const forceRelay = new URLSearchParams(location.search).has('relay');   // ?relay=1 → test the relay path only
+async function getIceServers() {
+  if (!METERED_APP || !METERED_API_KEY) return null;
+  try {
+    const r = await fetch(`https://${METERED_APP}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(METERED_API_KEY)}`);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const list = await r.json();
+    return Array.isArray(list) && list.length ? list : null;
+  } catch (e) { console.warn('[net] relay unavailable, falling back to PeerJS defaults:', e); return null; }
+}
+async function startNet() {
   if (!window.Peer) return setNetStatus('COULD NOT LOAD NETWORKING — CHECK YOUR INTERNET', 'bad');
+  const iceServers = await getIceServers();
+  net.relay = !!iceServers;
+  const opts = iceServers ? { config: { iceServers, ...(forceRelay ? { iceTransportPolicy: 'relay' } : {}) } } : {};
   if (joinId) {
     net.role = 'guest';
-    net.peer = new Peer();
+    net.peer = new Peer(opts);
     net.peer.on('open', () => {
       setNetStatus('CONNECTING TO YOUR FRIEND…');
       attachConn(net.peer.connect(joinId, { reliable:true }));
@@ -663,7 +684,7 @@ function startNet() {
     });
   } else {
     net.role = 'host';
-    net.peer = new Peer('deadstock-' + Math.random().toString(36).slice(2, 8));
+    net.peer = new Peer('deadstock-' + Math.random().toString(36).slice(2, 8), opts);
     net.peer.on('open', id => {
       net.code = id.slice(ROOM_PREFIX.length);
       net.link = location.origin + location.pathname + '?join=' + net.code;
@@ -844,7 +865,7 @@ function netHTML() {
   const showLink = net.role === 'host' && net.link && !connected();
   return `<div class="net"><div class="status ${net.cls}">${net.status}</div>
     ${showLink ? `<div class="link"><input id="inviteLink" readonly value="${net.link}"><button id="copyBtn">COPY</button></div>
-      <div class="code">ROOM CODE<b>${net.code}</b></div>
+      <div class="code">ROOM CODE<b>${net.code}</b>${net.relay ? ' &nbsp;·&nbsp; RELAY ON' : ''}</div>
       <div class="link join"><input id="joinCode" placeholder="friend's code" maxlength="20"><button id="joinBtn">JOIN</button></div>` : ''}</div>`;
 }
 function bindNet() {
