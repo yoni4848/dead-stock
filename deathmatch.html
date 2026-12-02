@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="DEAD STOCK" />
+<link rel="manifest" href="manifest.webmanifest" />
 <title>DEAD STOCK — Deathmatch</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
@@ -124,31 +127,53 @@
   #overlay { z-index:20; }
   #touch { position:fixed; inset:0; z-index:10; display:none; touch-action:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   body.touch.ingame #touch { display:block; }
-  body.touch { touch-action:none; }
-  #stick { position:absolute; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; border:2px solid rgba(255,255,255,.25);
-    background:rgba(0,0,0,.18); display:none; pointer-events:none; }
-  #stick i { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%; background:rgba(236,232,220,.45); }
-  #stickHint { position:absolute; left:6%; bottom:14%; width:110px; height:110px; border-radius:50%; border:2px dashed rgba(255,255,255,.18); pointer-events:none;
-    display:flex; align-items:center; justify-content:center; font-weight:700; letter-spacing:.2em; font-size:12px; color:rgba(255,255,255,.35); }
-  .tbtn { position:absolute; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; letter-spacing:.1em;
-    font-size:12px; color:var(--ink); background:rgba(0,0,0,.35); border:2px solid rgba(255,255,255,.3); }
+  body.touch.ingame { touch-action:none; }
+  body.touch #overlay { touch-action:pan-y; overflow-y:auto; align-items:flex-start; }
+  body.touch .panel { margin:auto; }
+  /* Everything below is sized in units of --s, which JS sets from the real visible height
+     (iPhone Safari's address + tab bars can eat a third of a landscape screen). */
+  :root { --s:1; --sr:env(safe-area-inset-right); --sl:env(safe-area-inset-left); }
+  #stick { position:absolute; width:calc(var(--s)*120px); height:calc(var(--s)*120px); margin:calc(var(--s)*-60px) 0 0 calc(var(--s)*-60px);
+    border-radius:50%; border:2px solid rgba(255,255,255,.25); background:rgba(0,0,0,.18); display:none; pointer-events:none; }
+  #stick i { position:absolute; left:50%; top:50%; width:calc(var(--s)*52px); height:calc(var(--s)*52px); margin:calc(var(--s)*-26px) 0 0 calc(var(--s)*-26px); border-radius:50%; background:rgba(236,232,220,.45); }
+  #stickHint { position:absolute; left:6%; bottom:12%; width:calc(var(--s)*104px); height:calc(var(--s)*104px); border-radius:50%; border:2px dashed rgba(255,255,255,.18); pointer-events:none;
+    display:flex; align-items:center; justify-content:center; font-weight:700; letter-spacing:.2em; font-size:calc(var(--s)*12px); color:rgba(255,255,255,.35); }
+  .tbtn { position:absolute; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; letter-spacing:.08em;
+    font-size:max(9px, calc(var(--s)*12px)); color:var(--ink); background:rgba(0,0,0,.35); border:2px solid rgba(255,255,255,.3); }
   .tbtn.down { background:rgba(182,255,59,.35); border-color:var(--accent); }
-  .tbtn[data-btn=fire]   { width:92px; height:92px; right:calc(28px + env(safe-area-inset-right)); bottom:64px; border-color:var(--blood); background:rgba(208,24,42,.3); font-size:15px; }
-  .tbtn[data-btn=jump]   { width:62px; height:62px; right:calc(140px + env(safe-area-inset-right)); bottom:28px; }
-  .tbtn[data-btn=dash]   { width:58px; height:58px; right:calc(138px + env(safe-area-inset-right)); bottom:112px; }
-  .tbtn[data-btn=reload] { width:54px; height:54px; right:calc(36px + env(safe-area-inset-right)); bottom:176px; }
-  .tbtn[data-btn=weapon] { width:54px; height:54px; right:calc(104px + env(safe-area-inset-right)); bottom:192px; font-size:10px; }
-  .tbtn[data-btn=menu]   { width:44px; height:44px; left:calc(12px + env(safe-area-inset-left)); top:12px; border-radius:8px; font-size:18px; }
-  body.touch #healthBox { left:calc(68px + env(safe-area-inset-left)); top:10px; bottom:auto; width:170px; }
-  body.touch #hpNum { font-size:26px; }
-  body.touch #dashBar, body.touch #dashTag, body.touch #slots, body.touch #reloadHint { display:none; }
-  body.touch #ammoBox { right:calc(20px + env(safe-area-inset-right)); top:44px; bottom:auto; }
-  body.touch #ammoNum { font-size:30px; } body.touch #ammoNum small { font-size:15px; }
-  body.touch #wname { font-size:11px; }
-  body.touch #scoreBox { top:10px; right:calc(20px + env(safe-area-inset-right)); }
-  body.touch #scoreBox #score { font-size:14px; }
-  body.touch #top { top:8px; } body.touch #waveLabel { font-size:22px; } body.touch #remaining { font-size:11px; }
-  body.touch #bannerBig { font-size:40px; } body.touch #bannerSmall { font-size:13px; }
+  .tbtn[data-btn=fire]   { width:calc(var(--s)*92px); height:calc(var(--s)*92px); right:calc(var(--s)*26px + var(--sr)); bottom:calc(var(--s)*50px);
+    border-color:var(--blood); background:rgba(208,24,42,.3); font-size:max(11px, calc(var(--s)*15px)); }
+  .tbtn[data-btn=jump]   { width:calc(var(--s)*60px); height:calc(var(--s)*60px); right:calc(var(--s)*134px + var(--sr)); bottom:calc(var(--s)*14px); }
+  .tbtn[data-btn=dash]   { width:calc(var(--s)*56px); height:calc(var(--s)*56px); right:calc(var(--s)*132px + var(--sr)); bottom:calc(var(--s)*90px); }
+  .tbtn[data-btn=reload] { width:calc(var(--s)*54px); height:calc(var(--s)*54px); right:calc(var(--s)*34px + var(--sr)); bottom:calc(var(--s)*152px); }
+  .tbtn[data-btn=weapon] { width:calc(var(--s)*54px); height:calc(var(--s)*54px); right:calc(var(--s)*100px + var(--sr)); bottom:calc(var(--s)*164px); }
+  .tbtn[data-btn=menu]   { width:max(34px, calc(var(--s)*42px)); height:max(34px, calc(var(--s)*42px)); left:calc(10px + var(--sl)); top:8px; border-radius:8px; font-size:18px; }
+  /* Top strip: [menu][health]      [score + status]      [weapon ammo] — one row, nothing under the buttons */
+  body.touch #healthBox { left:calc(max(34px, var(--s)*42px) + 20px + var(--sl)); top:8px; bottom:auto; width:calc(var(--s)*150px); }
+  body.touch #hpNum { font-size:max(16px, calc(var(--s)*24px)); }
+  body.touch #hpBar { height:6px; margin-top:3px; }
+  body.touch #hpTag, body.touch #dashBar, body.touch #dashTag, body.touch #slots, body.touch #reloadHint, body.touch #scoreBox { display:none; }
+  body.touch #ammoBox { right:calc(14px + var(--sr)); top:8px; bottom:auto; display:flex; align-items:baseline; gap:8px; }
+  body.touch #ammoNum { font-size:max(16px, calc(var(--s)*26px)); } body.touch #ammoNum small { font-size:max(10px, calc(var(--s)*13px)); }
+  body.touch #wname { font-size:max(9px, calc(var(--s)*11px)); letter-spacing:.2em; }
+  body.touch #top { top:6px; max-width:44vw; }
+  body.touch #waveLabel { font-size:max(16px, calc(var(--s)*22px)); }
+  body.touch #remaining { font-size:max(9px, calc(var(--s)*11px)); letter-spacing:.12em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  body.touch #popups { top:calc(50% + 40px); }
+  body.touch #bannerBig { font-size:max(24px, calc(var(--s)*40px)); } body.touch #bannerSmall { font-size:max(10px, calc(var(--s)*13px)); }
+  body.touch #banner { top:22%; }
+  .iosTip { display:none; margin:10px auto 0; max-width:520px; font-size:13px; letter-spacing:.06em; color:#ffd27a; }
+  body.ios-browser .iosTip { display:block; }
+  @media (max-height:430px) {   /* landscape phone with browser bars showing */
+    .title { font-size:34px; } .sub { margin:2px 0 8px; font-size:10px; }
+    .net { margin-bottom:8px; } .net .status { font-size:11px; margin-bottom:6px; }
+    .net input, .net button { padding:5px 8px; font-size:12px; }
+    .net .code { margin:6px 0 0; font-size:11px; } .net .code b { font-size:16px; }
+    .net .join { margin-top:6px; }
+    .cta { font-size:14px; padding:7px 18px; }
+    .touchHelp { font-size:11px; margin-top:8px; } .iosTip { font-size:11px; margin-top:8px; }
+    .sens { margin-top:6px; font-size:11px; } .stats { margin:4px 0 10px; } .stats .v { font-size:24px; }
+  }
   body.touch .controls { display:none; }
   .touchHelp { display:none; color:var(--dim); font-size:14px; letter-spacing:.08em; margin-top:18px; }
   body.touch .touchHelp { display:block; }
@@ -243,6 +268,9 @@ const HEADSHOT_MULT = 2.0;
 // Phones/tablets: no mouse lock, so we drive the game with on-screen touch controls instead.
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches;
 if (IS_TOUCH) document.body.classList.add('touch');
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_STANDALONE = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+if (IS_IOS && !IS_STANDALONE) document.body.classList.add('ios-browser');   // shows the "hide the toolbar" tip
 const renderer = new THREE.WebGLRenderer({ antialias: !IS_TOUCH, powerPreference:'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, IS_TOUCH ? 1.25 : 2));   // full retina res would melt a phone GPU
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -273,6 +301,8 @@ function fitView() {
   const w = document.documentElement.clientWidth || innerWidth, h = document.documentElement.clientHeight || innerHeight;
   if (w === viewW && h === viewH) return;
   viewW = w; viewH = h;
+  // UI scale for touch controls: designed for a 390px-tall landscape phone, shrinks when browser bars steal space
+  document.documentElement.style.setProperty('--s', Math.max(0.6, Math.min(1.15, h / 390, w / 760)).toFixed(3));
   renderer.setSize(w, h, false);           // false = leave CSS size to the stylesheet (100vw x 100vh)
   camera.aspect = vmCam.aspect = w / h;
   camera.updateProjectionMatrix(); vmCam.updateProjectionMatrix();
@@ -1013,7 +1043,7 @@ function bindNet() {
   };
 }
 const TAP = IS_TOUCH ? 'TAP' : 'CLICK';
-const CONTROLS = `<div class="touchHelp">Left thumb: move · Right thumb: drag to aim · Hold FIRE and drag to aim while shooting</div><div class="controls">
+const CONTROLS = `<div class="iosTip">iPhone: for full screen, tap the <b>≡ / aA</b> button in the address bar → <b>Hide Toolbar</b>. Or Share → <b>Add to Home Screen</b> and open it from there.</div><div class="touchHelp">Left thumb: move · Right thumb: drag to aim · Hold FIRE and drag to aim while shooting</div><div class="controls">
   <b>WASD</b><span>Move</span><b>MOUSE</b><span>Aim / Shoot</span>
   <b>SPACE</b><span>Jump</span><b>SHIFT</b><span>Dash</span>
   <b>1 2 3 / WHEEL</b><span>Weapons</span><b>R</b><span>Reload</span>
@@ -1244,7 +1274,7 @@ function updateHUD(dt) {
   const w = weapons[cur];
   $('waveLabel').textContent = `${myKills} — ${theirKills}`;
   $('remaining').textContent = !player.alive ? `RESPAWN IN ${Math.ceil(player.respawnT)}`
-    : !connected() ? (net.role === 'host' ? `WAITING FOR OPPONENT · ${IS_TOUCH ? '☰' : 'ESC'} FOR INVITE LINK` : 'NOT CONNECTED')
+    : !connected() ? (net.role === 'host' ? (IS_TOUCH ? 'WAITING · TAP ☰ FOR INVITE LINK' : 'WAITING FOR OPPONENT · ESC FOR INVITE LINK') : 'NOT CONNECTED')
     : `YOU vs THEM · FIRST TO ${KILLS_TO_WIN}`;
   $('score').textContent = connected() ? 'VERSUS' : 'PRACTICE';
   $('combo').textContent = player.protect > 0 && player.alive ? 'SPAWN SHIELD' : '';

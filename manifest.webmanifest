@@ -1,0 +1,10 @@
+{
+  "name": "DEAD STOCK — Deathmatch",
+  "short_name": "DEAD STOCK",
+  "start_url": "./deathmatch.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000"
+}
