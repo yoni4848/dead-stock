@@ -111,6 +111,11 @@
   .net .link { display:flex; gap:8px; }
   .net input { flex:1; font:600 14px 'Rajdhani', sans-serif; background:rgba(0,0,0,.6); color:var(--ink); border:1px solid rgba(255,255,255,.25); padding:8px 10px; }
   .net button { font:700 14px 'Rajdhani', sans-serif; letter-spacing:.2em; background:var(--accent); color:#111; border:0; padding:8px 16px; cursor:pointer; }
+  .net .code { margin:12px 0 4px; letter-spacing:.2em; font-weight:700; font-size:14px; color:var(--dim); }
+  .net .code b { color:var(--ink); font-size:22px; letter-spacing:.25em; margin-left:8px; }
+  .net .join { margin-top:14px; }
+  .net .join input { flex:0 0 140px; text-transform:lowercase; letter-spacing:.15em; }
+  .net .join button { background:transparent; color:var(--accent); border:1px solid var(--accent); }
   #scoreBox #score { font-size:22px; }
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -632,7 +637,14 @@ function updateRemote(dt) {
    Messages:  s = my state   f = I fired   h = I hit you   k = you killed me
    ========================================================= */
 const net = { peer:null, conn:null, role:null, status:'STARTING NETWORK…', cls:'', link:'', sendT:0 };
-const joinId = decodeURIComponent(location.hash.slice(1));
+// The room code can arrive as ?join=abc123 (preferred: chat apps keep it, and it always loads
+// the page fresh) or as an old-style #deadstock-abc123 link.
+const ROOM_PREFIX = 'deadstock-';
+const toPeerId = code => { code = String(code || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, ''); return !code ? '' : code.startsWith(ROOM_PREFIX) ? code : ROOM_PREFIX + code; };
+const joinId = toPeerId(new URLSearchParams(location.search).get('join') || decodeURIComponent(location.hash.slice(1)));
+// Pasting a #link into a tab that already has the game open doesn't reload the page — force it.
+addEventListener('hashchange', () => location.reload());
+function joinRoom(code) { const id = toPeerId(code); if (id) location.href = location.origin + location.pathname + '?join=' + id.slice(ROOM_PREFIX.length); }
 const connected = () => !!(net.conn && net.conn.open);
 function send(msg) { if (connected()) net.conn.send(msg); }
 function setNetStatus(text, cls = '') {
@@ -644,12 +656,17 @@ function startNet() {
   if (joinId) {
     net.role = 'guest';
     net.peer = new Peer();
-    net.peer.on('open', () => { setNetStatus('CONNECTING TO YOUR FRIEND…'); attachConn(net.peer.connect(joinId, { reliable:true })); });
+    net.peer.on('open', () => {
+      setNetStatus('CONNECTING TO YOUR FRIEND…');
+      attachConn(net.peer.connect(joinId, { reliable:true }));
+      setTimeout(() => { if (!connected() && net.status.startsWith('CONNECTING')) setNetStatus("STILL CAN'T CONNECT — ONE OF YOUR NETWORKS MAY BLOCK DIRECT CONNECTIONS. TRY ANOTHER WI-FI OR A PHONE HOTSPOT", 'bad'); }, 15000);
+    });
   } else {
     net.role = 'host';
     net.peer = new Peer('deadstock-' + Math.random().toString(36).slice(2, 8));
     net.peer.on('open', id => {
-      net.link = location.origin + location.pathname + '#' + id;
+      net.code = id.slice(ROOM_PREFIX.length);
+      net.link = location.origin + location.pathname + '?join=' + net.code;
       setNetStatus('SEND THIS LINK TO A FRIEND — WAITING FOR THEM…');
     });
     net.peer.on('connection', c => {
@@ -826,10 +843,14 @@ function bindSens() {
 function netHTML() {
   const showLink = net.role === 'host' && net.link && !connected();
   return `<div class="net"><div class="status ${net.cls}">${net.status}</div>
-    ${showLink ? `<div class="link"><input id="inviteLink" readonly value="${net.link}"><button id="copyBtn">COPY</button></div>` : ''}</div>`;
+    ${showLink ? `<div class="link"><input id="inviteLink" readonly value="${net.link}"><button id="copyBtn">COPY</button></div>
+      <div class="code">ROOM CODE<b>${net.code}</b></div>
+      <div class="link join"><input id="joinCode" placeholder="friend's code" maxlength="20"><button id="joinBtn">JOIN</button></div>` : ''}</div>`;
 }
 function bindNet() {
   const b = $('copyBtn'); if (!b) return;
+  $('joinBtn').onclick = () => joinRoom($('joinCode').value);
+  $('joinCode').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') joinRoom(e.target.value); };
   $('inviteLink').onclick = e => e.target.select();
   b.onclick = () => {
     navigator.clipboard?.writeText(net.link).then(() => { b.textContent = 'COPIED'; }, () => { $('inviteLink').select(); b.textContent = 'PRESS ⌘C'; });
