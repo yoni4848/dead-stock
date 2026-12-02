@@ -600,6 +600,7 @@ const remoteHittable = () => remote.present && remote.alive;
 function remoteRecv(m) {
   const snap = !remote.present || (m.a && !remote.alive);   // first packet, or they just respawned: teleport
   if (!m.a && remote.alive) remote.deathT = 0;
+  m.pitch = clamp(m.pitch, -1.5, 1.5);
   remote.present = true; remote.alive = m.a;
   remote.target.set(m.x, m.y, m.z); remote.yaw = m.yaw; remote.pitch = m.pitch;
   if (snap) { remote.g.position.copy(remote.target); remote.g.rotation.y = m.yaw + Math.PI; }
@@ -679,8 +680,21 @@ function attachConn(c) {
     banner('OPPONENT LEFT', '', 3);
   });
 }
+// Never trust the other browser's data blindly: a modified client could send
+// non-numbers (which would turn positions into NaN) or giant arrays (freezing us).
+const num = (v, lim = 1e3) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= lim;
+const vec3 = v => Array.isArray(v) && v.length === 3 && v.every(x => num(x));
+function validMsg(m) {
+  switch (m.t) {
+    case 's': return num(m.x) && num(m.y) && num(m.z) && num(m.yaw, 1e4) && num(m.pitch, 2) && typeof m.a === 'boolean';
+    case 'f': return Number.isInteger(m.w) && m.w >= 0 && m.w < WEAPONS.length && vec3(m.a) && Array.isArray(m.e) && m.e.length <= 4 && m.e.every(vec3);
+    case 'h': return num(m.dmg) && num(m.dx, 1) && num(m.dz, 1);
+    case 'k': return true;
+  }
+  return false;
+}
 function onNet(m) {
-  if (!m || typeof m !== 'object') return;
+  if (!m || typeof m !== 'object' || !validMsg(m)) return;
   if (m.t === 's') remoteRecv(m);
   else if (m.t === 'f') remoteShot(m);
   else if (m.t === 'h') takeHit(m);
@@ -691,7 +705,7 @@ function netTick(dt) {
   if (net.sendT > 0 || !connected()) return;
   net.sendT = 1 / NET_HZ;
   const r = v => Math.round(v * 100) / 100;
-  send({ t:'s', x:r(player.pos.x), y:r(player.pos.y), z:r(player.pos.z), yaw:r(player.yaw), pitch:r(player.pitch), a:player.alive });
+  send({ t:'s', x:r(player.pos.x), y:r(player.pos.y), z:r(player.pos.z), yaw:r(Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw))), pitch:r(player.pitch), a:player.alive });
 }
 
 // Their gunshots: tracers + sound, quieter the further away they are.
@@ -706,7 +720,7 @@ function remoteShot(m) {
 }
 function takeHit(m) {
   if (!player.alive || player.protect > 0 || (state !== 'playing' && state !== 'paused')) return;
-  const d = Math.min(400, Math.max(0, +m.dmg || 0));
+  const d = clamp(m.dmg, 0, 400);
   player.hp -= d; player.lastHurt = time;
   vignette = Math.min(1, vignette + 0.5 + d / 40); shake = Math.min(0.5, shake + d / 60);
   player.vel.x += (m.dx || 0) * d * 0.12; player.vel.z += (m.dz || 0) * d * 0.12;
@@ -717,12 +731,13 @@ function die(head) {
   player.alive = false; player.hp = 0; player.respawnT = RESPAWN_TIME; player.deathT = 0;
   deaths++; theirKills++; mouseDown = false;
   for (const w of weapons) w.reloading = 0;
-  send({ t:'k', head });
+  send({ t:'k', head: !!head });
   banner(head ? 'HEADSHOT' : 'ELIMINATED', `${myKills} — ${theirKills}`, 2.2); SFX.kill();
   checkWin();
 }
 function gotKill(m) {
   myKills++;
+  m.head = !!m.head;
   hitmarker(m.head, true); popup(m.head ? 'HEADSHOT KILL' : 'KILL', m.head ? 'head' : 'gold'); SFX.kill();
   checkWin();
 }
